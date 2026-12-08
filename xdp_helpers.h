@@ -84,3 +84,27 @@ static __always_inline void xdp_accum_stats(struct pkt_stats *dst,
 }
 
 #endif /* __XDP_HELPERS_H__ */
+
+static __always_inline int xdp_ipv4_in_cidr_list(__be32 ip_be,
+                                                 const struct xdp_ipv4_cidr *cidrs,
+                                                 __u32 count)
+{
+    if (!cidrs)
+        return 0;
+
+    for (__u32 i = 0; i < count && i < 8; i++) {
+        if (xdp_ipv4_matches_cidr(ip_be, cidrs[i].network, cidrs[i].prefix_len))
+            return 1;
+    }
+    return 0;
+}
+
+static __always_inline int xdp_udp_dst_port_is(__be16 dst_port_be, __u16 host_port)
+{
+    return dst_port_be == bpf_htons(host_port) ? 1 : 0;
+}
+
+static __always_inline int xdp_tcp_dst_port_is(__be16 dst_port_be, __u16 host_port)
+{
+    return dst_port_be == bpf_htons(host_port) ? 1 : 0;
+}
