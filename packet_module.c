@@ -8,6 +8,7 @@
 #include <linux/in.h>
 #include <bpf/bpf_helpers.h>
 #include <bpf/bpf_endian.h>
+#include "xdp_helpers.h"
 
 #define MAX_VLAN_DEPTH 2
 
@@ -173,7 +174,7 @@ int xdp_inspect_ingress(struct xdp_md *ctx)
 
         stats->tcp_packets++;
 
-        if (tcph->syn && !tcph->ack) {
+        if (xdp_is_syn_only(tcph)) {
             __be32 dst_ip = iph->daddr;
             bpf_printk("SYN: %pI4:%d -> %pI4:%d\n",
                        &src_ip, bpf_ntohs(tcph->source),
@@ -189,7 +190,7 @@ int xdp_inspect_ingress(struct xdp_md *ctx)
         stats->udp_packets++;
 
         // Drop oversized DNS responses (potential amplification)
-        if (udph->source == bpf_htons(53) && pkt_len > 512) {
+        if (xdp_is_oversized_dns(udph, pkt_len)) {
             bpf_printk("Dropping oversized DNS resp from %pI4 (%llu B)\n",
                        &src_ip, pkt_len);
             goto drop;
