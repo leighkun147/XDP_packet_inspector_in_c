@@ -40,6 +40,14 @@ struct {
     __type(value, __u64);
 } blocklist_map SEC(".maps");
 
+struct {
+    __uint(type, BPF_MAP_TYPE_HASH);
+    __uint(max_entries, 1024);
+    __type(key, __be32);
+    __type(value, __u64);
+} allowlist_map SEC(".maps");
+
+
 struct hdr_cursor {
     void *pos;
 };
@@ -160,6 +168,12 @@ int xdp_inspect_ingress(struct xdp_md *ctx)
         goto drop;
 
     __be32 src_ip = iph->saddr;
+    __u64 *allowed_hits = bpf_map_lookup_elem(&allowlist_map, &src_ip);
+    if (allowed_hits) {
+        __sync_fetch_and_add(allowed_hits, 1);
+        return XDP_PASS;
+    }
+
     __u64 *blocked_hits = bpf_map_lookup_elem(&blocklist_map, &src_ip);
     if (blocked_hits) {
         __sync_fetch_and_add(blocked_hits, 1);

@@ -9,6 +9,13 @@
 
 #define XDP_DNS_PORT 53
 #define XDP_DNS_MAX_FRAME_BYTES 512
+#define XDP_MAX_CIDR_ENTRIES 8
+
+struct xdp_ipv4_cidr {
+    __be32 network;
+    __u8 prefix_len;
+    __u8 pad[3];
+};
 
 static __always_inline int xdp_ipv4_matches_cidr(__be32 ip_be,
                                                  __be32 net_be,
@@ -27,6 +34,23 @@ static __always_inline int xdp_ipv4_matches_cidr(__be32 ip_be,
     shift = 32 - prefix_len;
     mask_host = (~0U) << shift;
     return (ip_host & mask_host) == (net_host & mask_host);
+}
+
+static __always_inline int xdp_ipv4_in_cidr_list(__be32 ip_be,
+                                                 const struct xdp_ipv4_cidr *cidrs,
+                                                 __u32 count)
+{
+    if (!cidrs)
+        return 0;
+
+    #pragma unroll
+    for (__u32 i = 0; i < XDP_MAX_CIDR_ENTRIES; i++) {
+        if (i >= count)
+            break;
+        if (xdp_ipv4_matches_cidr(ip_be, cidrs[i].network, cidrs[i].prefix_len))
+            return 1;
+    }
+    return 0;
 }
 
 static __always_inline int xdp_is_syn_only(const struct tcphdr *tcph)
