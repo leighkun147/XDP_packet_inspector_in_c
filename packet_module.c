@@ -70,6 +70,7 @@ static __always_inline int parse_ethhdr(struct hdr_cursor *nh,
     eth_type = eth->h_proto;
 
     #pragma unroll
+    /* Bounded to MAX_VLAN_DEPTH with data_end check per VLAN tag */
     for (int i = 0; i < MAX_VLAN_DEPTH; i++) {
         if (eth_type != bpf_htons(ETH_P_8021Q) &&
             eth_type != bpf_htons(ETH_P_8021AD))
