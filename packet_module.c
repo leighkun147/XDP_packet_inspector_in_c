@@ -98,7 +98,7 @@ static __always_inline int parse_iphdr(struct hdr_cursor *nh,
         return -1;
 
     hdrsize = iph->ihl * 4;
-    if (hdrsize < sizeof(*iph) || nh->pos + hdrsize > data_end)
+    if (!xdp_ipv4_min_hdr_ok(iph) || nh->pos + hdrsize > data_end)
         return -1;
 
     nh->pos += hdrsize;

@@ -3,6 +3,7 @@
 #define __XDP_HELPERS_H__
 
 #include <linux/types.h>
+#include <linux/ip.h>
 #include <linux/tcp.h>
 #include <linux/udp.h>
 #include <linux/if_ether.h>
@@ -87,6 +88,13 @@ static __always_inline void xdp_accum_stats(struct pkt_stats *dst,
 static __always_inline int xdp_is_ipv4_ethertype(__be16 eth_type_be)
 {
     return eth_type_be == bpf_htons(ETH_P_IP) ? 1 : 0;
+}
+
+static __always_inline int xdp_ipv4_min_hdr_ok(const struct iphdr *iph)
+{
+    if (!iph)
+        return 0;
+    return (iph->ihl * 4 >= (int)sizeof(*iph)) ? 1 : 0;
 }
 
 #endif /* __XDP_HELPERS_H__ */
