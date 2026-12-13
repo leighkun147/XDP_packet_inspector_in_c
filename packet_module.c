@@ -4,11 +4,13 @@
 #include <linux/ip.h>
 #include <linux/tcp.h>
 #include <linux/udp.h>
-#include <linux/icmp.h>
+#ifndef __BPF_ICMP_FALLBACK__
+#define __BPF_ICMP_FALLBACK__
+struct icmphdr { __u8 type; __u8 code; __sum16 checksum; __be32 un; };
+#endif
 #include <linux/in.h>
 #include <bpf/bpf_helpers.h>
 #include <bpf/bpf_endian.h>
-#include "xdp_helpers.h"
 
 #define MAX_VLAN_DEPTH 2
 
@@ -32,6 +34,7 @@ struct {
     __type(key, __u32);
     __type(value, struct pkt_stats);
 } stats_map SEC(".maps");
+#include "xdp_helpers.h"
 
 struct {
     __uint(type, BPF_MAP_TYPE_HASH);
