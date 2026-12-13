@@ -163,7 +163,7 @@ int xdp_inspect_ingress(struct xdp_md *ctx)
     if (eth_type < 0)
         goto drop;
 
-    if (eth_type != bpf_htons(ETH_P_IP))
+    if (!xdp_is_ipv4_ethertype(eth_type))
         return XDP_PASS;
 
     struct iphdr *iph;

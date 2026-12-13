@@ -5,6 +5,7 @@
 #include <linux/types.h>
 #include <linux/tcp.h>
 #include <linux/udp.h>
+#include <linux/if_ether.h>
 #include <bpf/bpf_endian.h>
 
 #define XDP_DNS_PORT 53
@@ -81,6 +82,11 @@ static __always_inline void xdp_accum_stats(struct pkt_stats *dst,
     dst->udp_packets += src->udp_packets;
     dst->icmp_packets += src->icmp_packets;
     dst->dropped_packets += src->dropped_packets;
+}
+
+static __always_inline int xdp_is_ipv4_ethertype(__be16 eth_type_be)
+{
+    return eth_type_be == bpf_htons(ETH_P_IP) ? 1 : 0;
 }
 
 #endif /* __XDP_HELPERS_H__ */
